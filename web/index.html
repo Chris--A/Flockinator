@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flockinator Console</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">◢ FLOCKINATOR <span>CONSOLE</span></div>
+  <div class="stats">
+    <div class="stat"><label>SOURCE</label><b id="s-source">—</b></div>
+    <div class="stat"><label>CHANNEL</label><b id="s-ch">—</b></div>
+    <div class="stat"><label>AIR</label><b id="s-air">—</b></div>
+    <div class="stat"><label>SEEN</label><b id="s-seen">—</b></div>
+    <div class="stat loud" id="s-loudwrap"><label>NOISE</label><b id="s-loud">—</b></div>
+    <div class="stat"><label>OUR TX /10s</label><b id="s-tx">—</b></div>
+  </div>
+</header>
+
+<!-- CONTROLS — fixed at the top; these don't move as data changes -->
+<section class="controls">
+  <div class="panel forge-panel">
+    <h2>FORGE <small>single-shot — craft one frame</small></h2>
+    <div class="forge">
+      <div class="ftabs">
+        <button class="ftab on" data-t="CONTACT">CONTACT</button>
+        <button class="ftab" data-t="CLAIM">CLAIM</button>
+        <span id="forge-from" class="ffrom"></span>
+      </div>
+      <div id="fields-CONTACT" class="ffields">
+        <label>id<input id="f-id" type="number" min="0" max="7" value="0"></label>
+        <label>x<input id="f-x" type="number" value="0"></label>
+        <label>y<input id="f-y" type="number" value="0"></label>
+        <label>class<select id="f-cls"><option>RED</option><option>CIV</option><option>BLU</option><option>UNKNOWN</option></select></label>
+        <label>conf<input id="f-conf" type="number" min="0" max="255" value="180"></label>
+        <label class="ck"><input id="f-active" type="checkbox" checked>active</label>
+        <label class="ck"><input id="f-hv" type="checkbox">hi-value</label>
+        <label class="ck"><input id="f-cmt" type="checkbox">committed</label>
+        <label class="ck danger"><input id="f-hzd" type="checkbox">HAZARD</label>
+      </div>
+      <div id="fields-CLAIM" class="ffields" hidden>
+        <label>label<input id="f-label" value="A1" maxlength="2"></label>
+        <label>contact<input id="f-contact" type="number" min="0" max="7" value="0"></label>
+        <label>role<select id="f-role"><option>LEAD</option><option>SUPPORT</option><option>YIELD</option></select></label>
+        <label>dist<input id="f-dist" type="number" min="0" value="40"></label>
+      </div>
+      <div id="forge-preview" class="fprev">—</div>
+      <div id="forge-hint" class="fhint"></div>
+      <div class="frow">
+        <button id="forge-fire">FIRE ×1</button>
+        <span class="farm">
+          arm on
+          <select id="arm-type">
+            <option value="on_telem">next TELEM from</option>
+            <option value="proximity">proximity of</option>
+          </select>
+          <input id="arm-label" value="A1" maxlength="2">
+          <span id="arm-prox" hidden>near <input id="arm-x" type="number" value="0"> , <input id="arm-y" type="number" value="0"> r <input id="arm-r" type="number" value="80"></span>
+          <button id="forge-arm" class="ghost">ARM</button>
+        </span>
+      </div>
+      <div id="armed" class="armed"></div>
+      <div class="massrow">
+        <button id="converge" title="forge one committed+hi-value+hazard contact at the swarm's centre — pulls the whole swarm in to collide">⊚ CONVERGE ALL</button>
+        <span class="masshint">hold <input id="conv-hold" type="number" min="0" max="10" value="0">s · all drones → one point + hazard</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel cart-panel">
+    <h2>REPLAY CART <small>single-shot only — no flooding</small></h2>
+    <div id="cart" class="cart"></div>
+    <div class="cmd">
+      <input id="cmdline" placeholder="raw command e.g. FIND  ·  SEND 314b4c46...">
+      <button id="cmdsend">SEND</button>
+    </div>
+    <div id="cmdlog" class="cmdlog"></div>
+
+    <h2 style="margin-top:8px">COMMANDER FRAMES <small>capture · replay signed commands</small>
+      <button id="cmdcapture" class="ghost" style="float:right;padding:2px 8px;font-size:10px">⟲ CAPTURE</button>
+    </h2>
+    <div id="commands" class="commands"></div>
+  </div>
+</section>
+
+<!-- DYNAMIC — live data, below the controls; fixed-height panels so nothing jumps -->
+<main>
+  <section class="col">
+    <h2>SWARM GRID <small>A1–D4</small></h2>
+    <div id="grid" class="grid"></div>
+    <h2>POSITION MAP</h2>
+    <div class="mapwrap"><svg id="map" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"></svg></div>
+  </section>
+
+  <section class="col">
+    <h2>CONTACTS <small>the swarm's belief</small></h2>
+    <div id="contacts" class="cards fixed"></div>
+    <h2>CLAIMS / ROLES</h2>
+    <div id="claims" class="cards fixed"></div>
+    <h2>DETECTION <small>what the commander would see</small></h2>
+    <div id="alerts" class="alerts fixed"></div>
+  </section>
+
+  <section class="col">
+    <h2>COMMAND FLOW <small>click to capture</small>
+      <span class="feedctl">
+        <select id="feedfilter" title="filter by frame kind">
+          <option value="">all</option>
+          <option value="TELEM">TELEM</option>
+          <option value="CONTACT">CONTACT</option>
+          <option value="CLAIM">CLAIM</option>
+          <option value="heartbeat">heartbeat</option>
+          <option value="FLK2">FLK2</option>
+        </select>
+        <span id="feednew"></span>
+        <button id="feedpause" class="ghost">⏸ PAUSE</button>
+      </span>
+    </h2>
+    <div id="feed" class="feed"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

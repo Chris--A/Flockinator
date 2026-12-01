@@ -1,0 +1,3 @@
+# The simulator (default) needs nothing beyond the Python standard library.
+# pyserial is only required for live mode (--source serial), to read the board.
+pyserial>=3.5
