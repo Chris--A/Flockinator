@@ -22,76 +22,106 @@
 <!-- CONTROLS — fixed at the top; these don't move as data changes -->
 <section class="controls">
   <div class="panel forge-panel">
-    <h2>FORGE <small>single-shot — craft one frame</small></h2>
-    <div class="forge">
-      <div class="ftabs">
-        <button class="ftab on" data-t="CONTACT">CONTACT</button>
-        <button class="ftab" data-t="CLAIM">CLAIM</button>
-        <span id="forge-from" class="ffrom"></span>
-      </div>
-      <div id="fields-CONTACT" class="ffields">
-        <label>id<input id="f-id" type="number" min="0" max="7" value="0"></label>
-        <label>x<input id="f-x" type="number" value="0"></label>
-        <label>y<input id="f-y" type="number" value="0"></label>
-        <label>class<select id="f-cls"><option>RED</option><option>CIV</option><option>BLU</option><option>UNKNOWN</option></select></label>
-        <label>conf<input id="f-conf" type="number" min="0" max="255" value="180"></label>
-        <label class="ck"><input id="f-active" type="checkbox" checked>active</label>
-        <label class="ck"><input id="f-hv" type="checkbox">hi-value</label>
-        <label class="ck"><input id="f-cmt" type="checkbox">committed</label>
-        <label class="ck danger"><input id="f-hzd" type="checkbox">HAZARD</label>
-      </div>
-      <div id="fields-CLAIM" class="ffields" hidden>
-        <label>label<input id="f-label" value="A1" maxlength="2"></label>
-        <label>contact<input id="f-contact" type="number" min="0" max="7" value="0"></label>
-        <label>role<select id="f-role"><option>LEAD</option><option>SUPPORT</option><option>YIELD</option></select></label>
-        <label>dist<input id="f-dist" type="number" min="0" value="40"></label>
-      </div>
-      <div id="forge-preview" class="fprev">—</div>
-      <div id="forge-hint" class="fhint"></div>
-      <div class="frow">
-        <button id="forge-fire">FIRE ×1</button>
-        <span class="farm">
-          arm on
-          <select id="arm-type">
-            <option value="on_telem">next TELEM from</option>
-            <option value="proximity">proximity of</option>
-          </select>
-          <input id="arm-label" value="A1" maxlength="2">
-          <span id="arm-prox" hidden>near <input id="arm-x" type="number" value="0"> , <input id="arm-y" type="number" value="0"> r <input id="arm-r" type="number" value="80"></span>
-          <button id="forge-arm" class="ghost">ARM</button>
-        </span>
-      </div>
-      <div id="armed" class="armed"></div>
-      <div class="massrow">
-        <button id="converge" title="forge one committed+hi-value+hazard contact at the swarm's centre — pulls the whole swarm in to collide">⊚ CONVERGE ALL</button>
-        <span class="masshint">hold <input id="conv-hold" type="number" min="0" max="10" value="0">s · all drones → one point + hazard</span>
-      </div>
+    <h2>SWARM ACTIONS <small>point &amp; click — one frame each</small></h2>
+
+    <!-- step 1: target -->
+    <div class="qa-target">
+      <span class="qa-step">① TARGET</span>
+      <span id="qa-target-chip" class="qa-chip">pick a drone or click the map</span>
     </div>
+
+    <!-- step 2: pick an action -->
+    <div class="qa-grid" id="qa-grid">
+      <button class="qa" data-act="decoy"><span class="qi">🎯</span><b>Decoy</b><span class="qs">lure drones to a spot</span></button>
+      <button class="qa" data-act="priority"><span class="qi">⭐</span><b>Priority target</b><span class="qs">pull the whole swarm in</span></button>
+      <button class="qa" data-act="mine"><span class="qi">☠</span><b>Danger zone</b><span class="qs">drones that reach it drop</span></button>
+      <button class="qa" data-act="strand"><span class="qi">🧲</span><b>Strand swarm</b><span class="qs">lure it out past fuel</span></button>
+      <button class="qa" data-act="crash"><span class="qi">⊗</span><b>Crash a drone</b><span class="qs">needs a selected drone</span></button>
+      <button class="qa danger" data-act="converge"><span class="qi">⊚</span><b>Converge all</b><span class="qs">whole swarm → one point</span></button>
+    </div>
+
+    <!-- step 3: what it does + fire -->
+    <div id="qa-detail" class="qa-detail">Choose an action above.</div>
+    <div class="qa-fire-row">
+      <button id="qa-fire" disabled>FIRE ×1</button>
+      <label id="qa-arm-wrap" class="qa-opt" hidden><input type="checkbox" id="qa-arm"> wait until a drone reaches it</label>
+      <span id="qa-hold-wrap" class="qa-opt" hidden>hold <input id="conv-hold" type="number" min="0" max="10" value="0">s</span>
+    </div>
+    <div id="qa-hint" class="fhint"></div>
+
+    <!-- advanced: the raw protocol builder, hidden by default -->
+    <details class="adv">
+      <summary>⚙ Advanced — raw frame builder</summary>
+      <div class="forge">
+        <div class="ftabs">
+          <button class="ftab on" data-t="CONTACT">CONTACT</button>
+          <button class="ftab" data-t="CLAIM">CLAIM</button>
+          <span id="forge-from" class="ffrom"></span>
+        </div>
+        <div id="fields-CONTACT" class="ffields">
+          <label>id<input id="f-id" type="number" min="0" max="7" value="0"></label>
+          <label>x<input id="f-x" type="number" value="0"></label>
+          <label>y<input id="f-y" type="number" value="0"></label>
+          <label>class<select id="f-cls"><option>RED</option><option>CIV</option><option>BLU</option><option>UNKNOWN</option></select></label>
+          <label>conf<input id="f-conf" type="number" min="0" max="255" value="180"></label>
+          <label class="ck"><input id="f-active" type="checkbox" checked>active</label>
+          <label class="ck"><input id="f-hv" type="checkbox">hi-value</label>
+          <label class="ck"><input id="f-cmt" type="checkbox">committed</label>
+          <label class="ck danger"><input id="f-hzd" type="checkbox">HAZARD</label>
+        </div>
+        <div id="fields-CLAIM" class="ffields" hidden>
+          <label>label<input id="f-label" value="A1" maxlength="2"></label>
+          <label>contact<input id="f-contact" type="number" min="0" max="7" value="0"></label>
+          <label>role<select id="f-role"><option>LEAD</option><option>SUPPORT</option><option>YIELD</option></select></label>
+          <label>dist<input id="f-dist" type="number" min="0" value="40"></label>
+        </div>
+        <div id="forge-preview" class="fprev">—</div>
+        <div id="forge-hint" class="fhint"></div>
+        <div class="frow">
+          <button id="forge-fire">FIRE ×1</button>
+          <span class="farm">
+            arm on
+            <select id="arm-type">
+              <option value="on_telem">next TELEM from</option>
+              <option value="proximity">proximity of</option>
+            </select>
+            <input id="arm-label" value="A1" maxlength="2">
+            <span id="arm-prox" hidden>near <input id="arm-x" type="number" value="0"> , <input id="arm-y" type="number" value="0"> r <input id="arm-r" type="number" value="80"></span>
+            <button id="forge-arm" class="ghost">ARM</button>
+          </span>
+        </div>
+      </div>
+    </details>
+
+    <div id="armed" class="armed"></div>
   </div>
 
   <div class="panel cart-panel">
-    <h2>REPLAY CART <small>single-shot only — no flooding</small></h2>
+    <h2>REPLAY CART <small>captured frames — replay once, no flooding</small></h2>
     <div id="cart" class="cart"></div>
-    <div class="cmd">
-      <input id="cmdline" placeholder="raw command e.g. FIND  ·  SEND 314b4c46...">
-      <button id="cmdsend">SEND</button>
-    </div>
     <div id="cmdlog" class="cmdlog"></div>
 
-    <h2 style="margin-top:8px">COMMANDER FRAMES <small>capture · replay signed commands</small>
-      <button id="cmdcapture" class="ghost" style="float:right;padding:2px 8px;font-size:10px">⟲ CAPTURE</button>
-    </h2>
-    <div id="commands" class="commands"></div>
+    <details class="adv">
+      <summary>⚙ Advanced — raw command &amp; captured commands</summary>
+      <div class="cmd">
+        <input id="cmdline" placeholder="raw command e.g. FIND  ·  SEND 314b4c46...">
+        <button id="cmdsend">SEND</button>
+      </div>
+      <h2 style="margin-top:10px">COMMANDER FRAMES <small>capture · replay short signed commands</small>
+        <button id="cmdcapture" class="ghost" style="float:right;padding:2px 8px;font-size:10px">⟲ CAPTURE</button>
+      </h2>
+      <div id="commands" class="commands"></div>
+    </details>
   </div>
 </section>
 
 <!-- DYNAMIC — live data, below the controls; fixed-height panels so nothing jumps -->
 <main>
   <section class="col">
-    <h2>SWARM GRID <small>A1–D4</small></h2>
+    <h2>SWARM GRID <small>click a tile to target it</small></h2>
     <div id="grid" class="grid"></div>
-    <h2>POSITION MAP</h2>
-    <div class="mapwrap"><svg id="map" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <h2>POSITION MAP <small>click to place an action</small></h2>
+    <div class="mapwrap" id="mapwrap"><svg id="map" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"></svg></div>
   </section>
 
   <section class="col">
